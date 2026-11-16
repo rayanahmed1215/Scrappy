@@ -98,6 +98,7 @@ Cluster accepts model selection as an input, so it can come from simple rules, t
 - Unit tests: `python -m pytest` (install `requirements-dev.txt` first)
 - Local embeddings with fastembed (bge-small-en-v1.5), so routing runs fully offline after the first model download
 - Margin-based confidence: uncertain queries fall back to a local route, never remote
+- Standard route format handed to Cluster: steps, a model per step, and the reason ([documentation/route_format.md](documentation/route_format.md))
 - Command-line interface
 
 **In progress**
@@ -132,7 +133,7 @@ Longer term, Scrappy aims to split complex queries into subtasks that run in par
 Scrappy/
 ├── main.py            # CLI entry point
 ├── router/            # Router: embeddings and routing logic
-├── models/            # Placeholder handlers for the code, talk and refine routes
+├── models/            # Placeholder that runs a route's steps (stands in for Cluster)
 └── documentation/     # Devlogs, design notes, and module docs
 ```
 
@@ -185,16 +186,19 @@ On the first run, fastembed downloads the embedding model (about 70 MB). After t
 
 ```text
 You: Implement binary search in C
-Route: code (code ahead of refine by 0.25)
-Scrappy: [CODE MODEL] Implement binary search in C
+Route: code (code ahead of refine by 0.12)
+Steps: answer (code model)
+Scrappy: [code model, answer] Implement binary search in C
 
 You: Write a five paragraph essay on climate policy
-Route: refine (refine ahead of code by 0.31)
-Scrappy: [REFINED] [DRAFT] Write a five paragraph essay on climate policy
+Route: refine (refine ahead of code by 0.15)
+Steps: draft (talk model) -> improve (refine model)
+Scrappy: [refine model, improve] Write a five paragraph essay on climate policy <- [talk model, draft] Write a five paragraph essay on climate policy
 
 You: hmm
-Route: talk (near tie between talk and refine (margin 0.06 < 0.1), fell back to talk)
-Scrappy: [TALK MODEL] hmm
+Route: talk (talk ahead of refine by 0.06)
+Steps: answer (talk model)
+Scrappy: [talk model, answer] hmm
 ```
 
 These responses are placeholders. The example shows the routing decision and its reason, not real model output.

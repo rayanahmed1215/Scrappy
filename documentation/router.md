@@ -9,7 +9,9 @@ The router decides how a query should run. It is currently a working prototype w
 3. **Find the closest example.** Vectors are unit length, so a dot product against every example gives the cosine similarity scores.
 4. **Decide.** Take the best score in each route and compare the top two. If the best route is ahead of the runner-up by at least the margin (`min_margin`, default 0.03, tuned for bge-small), it wins. Otherwise it's a near tie, and the query falls back to a local default route (`fallback`, default `talk`). `Router.decide(query)` returns the route, score, margin, matched example, runner-up, and the reason.
 
-Seed examples live in `router/examples.json` and are loaded with `load_examples()`. `main.py` and the eval use the same file, so the eval measures what the CLI does. `Router.add_rules(...)` / `add_rule(query, route)` add more.
+5. **Hand off.** `Router.plan(query)` turns the decision into a route document: the steps the query needs, the model alias for each step, and the reason. This is what Cluster takes as input. The format is in [route_format.md](route_format.md).
+
+Seed examples live in `router/examples.json` and are loaded with `load_examples()`. `main.py` and the eval use the same file, so the eval measures what the CLI does. `Router.add_rules(...)` / `add_rule(query, route)` add more. An example or fallback that names a route missing from `routes.json` raises an error right away.
 
 ## Files
 
@@ -17,6 +19,8 @@ Seed examples live in `router/examples.json` and are loaded with `load_examples(
 |---|---|
 | `router/router.py` | Routing logic, margin check, fallback, `load_examples()` |
 | `router/examples.json` | Seed example queries for each route |
+| `router/routes.json` | Route definitions: the steps and model aliases each route needs |
+| `router/route.py` | Builds and validates the route document handed to Cluster |
 | `router/embed.py` | Converts text into embeddings locally with fastembed (`BAAI/bge-small-en-v1.5` by default, 384 dimensions) |
 | `router/intent.py` | Early keyword-based intent classifier for the planned intent layer (not yet wired in) |
 
@@ -50,7 +54,7 @@ Unit tests: `python -m pytest` runs offline with a fake embedder. `SCRAPPY_SLOW=
 - An intent layer between routing and model calls
 - Routing that accounts for privacy, cost, available hardware, latency, and model availability
 - Storing past queries with their routes and outcomes, so successful routes inform future ones
-- Handing routing decisions to Cluster as its model-selection input
+- Cluster reading the route document as its model-selection input (the Router side is done)
 - Revisiting a vector index (FAISS or similar) beyond the MVP. The numpy dot product is enough for the current 46 seeds, but if the example set grows to tens of thousands (for example from stored past queries), a full scan stops being free. Margin scoring needs the best score per route, so an index would need a large enough top-k or one index per route. The search is one line in `Router.decide()`, so the swap stays inside the router.
 
 For the history of how the router evolved, see the devlogs in `documentation/devlogs/`.
