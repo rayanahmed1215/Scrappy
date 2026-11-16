@@ -13,8 +13,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from models.local import HANDLERS, run_refine
+from models.local import HANDLERS, run_refine, run_route
 from router.embed import make_embedder, normalize
+from router.route import VERSION, load_routes, make_route, validate_route
 from router.router import EXAMPLES, Router, load_examples
 
 CASES = Path(__file__).with_name("route_cases.json")
@@ -166,6 +167,77 @@ def test_cases_do_not_repeat_seeds():
     queries = [q for qs in data["cases"].values() for q in qs] + data["vague"]
     assert not seeds & {q.lower() for q in queries}
     assert len(queries) == len(set(queries))
+
+
+# --- route format (the hand-off to Cluster) -----------------------------------
+
+def test_plan_returns_the_route_document():
+    p = make_router().plan("clearly refine")
+    assert set(p) == {"version", "route", "steps", "decision"}
+    assert p["version"] == VERSION and p["route"] == "refine"
+    assert [s["name"] for s in p["steps"]] == ["draft", "improve"]
+    assert [s["uses_previous"] for s in p["steps"]] == [False, True]
+    assert set(p["decision"]) == {"source", "reason", "score", "margin", "match", "runner_up"}
+    assert p["decision"]["source"] == "router"
+    validate_route(json.loads(json.dumps(p)))  # survives a trip over the network
+
+
+def test_plan_agrees_with_decide_and_keeps_the_fallback_reason():
+    r = make_router()
+    p, d = r.plan("near tie"), r.decide("near tie")
+    assert p["route"] == d["route"] == "talk"
+    assert p["decision"]["reason"] == d["reason"]
+    assert [s["model"] for s in p["steps"]] == ["talk"]
+
+
+def test_route_can_be_made_without_the_router():
+    # Cluster takes model selection as an input: a rule or a CLI flag can build the same document
+    p = make_route("code", reason="user passed --route code", source="user")
+    assert p["decision"] == {"source": "user", "reason": "user passed --route code"}
+    assert len(p["steps"]) == 1
+
+
+def test_every_route_with_examples_is_defined():
+    routes = load_routes()
+    assert set(json.loads(EXAMPLES.read_text())) <= set(routes)
+    for name in routes:
+        validate_route(make_route(name, routes))
+
+
+def test_unknown_routes_are_rejected_early():
+    with pytest.raises(ValueError, match="unknown routes"):
+        make_router().add_rule("seed code", "cdoe")
+    with pytest.raises(ValueError, match="fallback"):
+        Router(embedder=FakeEmbedder(TABLE), fallback="remote")
+    with pytest.raises(ValueError, match="unknown route"):
+        make_route("remote")
+
+
+@pytest.mark.parametrize("steps", [
+    [],                                                         # no steps
+    [{"name": "a"}],                                            # no model
+    [{"name": "a", "model": "m", "uses_previous": True}],       # nothing before the first step
+    [{"name": "a", "model": "m"}, {"name": "a", "model": "m"}], # repeated step name
+])
+def test_bad_route_definitions_are_rejected(steps, tmp_path):
+    f = tmp_path / "routes.json"
+    f.write_text(json.dumps({"x": {"steps": steps}}))
+    with pytest.raises(ValueError):
+        load_routes(f)
+
+
+def test_validate_route_rejects_a_wrong_version_or_missing_reason():
+    good = make_route("talk")
+    with pytest.raises(ValueError, match="version"):
+        validate_route({**good, "version": VERSION + 1})
+    with pytest.raises(ValueError, match="reason"):
+        validate_route({**good, "decision": {"source": "rule"}})
+
+
+def test_run_route_follows_the_steps():
+    out = run_route("q", make_route("refine"))
+    assert "draft" in out and "improve" in out      # second step saw the first one's output
+    assert "draft" not in run_route("q", make_route("talk"))
 
 
 # --- real model (slow, opt-in) -----------------------------------------------

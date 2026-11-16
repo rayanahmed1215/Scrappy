@@ -16,3 +16,13 @@ def run_refine(query: str) -> str:
 
 
 HANDLERS = {"code": run_code, "talk": run_talk, "refine": run_refine}
+
+
+def run_route(query: str, route: dict) -> str:
+    """Stand-in for Cluster: run a route document's steps in order.
+    Every step gets the query; a step with uses_previous also gets the step before it's output."""
+    output = None
+    for step in route["steps"]:
+        prompt = f"{query} <- {output}" if step["uses_previous"] else query
+        output = f"[{step['model']} model, {step['name']}] {prompt}"
+    return output

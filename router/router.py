@@ -1,9 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 import json
 from pathlib import Path
 
 import numpy as np
 
 from router.embed import make_embedder
+from router.route import load_routes, make_route
 
 EXAMPLES = Path(__file__).with_name("examples.json")
 
@@ -21,7 +23,11 @@ def load_examples(path=EXAMPLES) -> list[tuple[str, str]]:
 
 class Router:
     # min_margin is tuned for bge-small (0.03: no confident misroutes on the eval). Re-tune if the embedder changes.
-    def __init__(self, embedder=None, min_margin: float = 0.03, fallback: str = "talk"):
+    def __init__(self, embedder=None, min_margin: float = 0.03, fallback: str = "talk", routes: dict | None = None):
+        # Route definitions (route -> steps and models); default is router/routes.json
+        self.routes = load_routes() if routes is None else routes
+        if fallback not in self.routes:
+            raise ValueError(f"fallback {fallback!r} is not a known route; known routes: {sorted(self.routes)}")
         # Local embedder; backend set by SCRAPPY_EMBED_BACKEND (default: fastembed)
         self.embedder = embedder or make_embedder()
         self.min_margin = min_margin
@@ -33,6 +39,10 @@ class Router:
         """Add many (query, route) examples in one embedding batch."""
         if not rules:
             return
+        # catch a typo'd route here, not later when a query happens to match it
+        unknown = sorted({route for _, route in rules} - set(self.routes))
+        if unknown:
+            raise ValueError(f"examples use unknown routes {unknown}; known routes: {sorted(self.routes)}")
         vecs = self.embedder.embed_batch([q for q, _ in rules])
         self.vectors = np.vstack([self.vectors, vecs])
         self.examples.extend(rules)
@@ -71,3 +81,9 @@ class Router:
 
     def route(self, query: str) -> str:
         return self.decide(query)["route"]
+
+    def plan(self, query: str) -> dict:
+        """Decide, then return the route document Cluster takes as input (see router/route.py)."""
+        d = self.decide(query)
+        return make_route(d["route"], self.routes, reason=d["reason"], source="router",
+                          score=d["score"], margin=d["margin"], match=d["match"], runner_up=d["runner_up"])

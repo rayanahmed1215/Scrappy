@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from router.router import Router, load_examples
-from models.local import HANDLERS
+from models.local import run_route
 
 
 # Main entry point for Scrappy CLI
@@ -23,12 +23,14 @@ def main():
         if query.lower() in {"exit", "quit"}:
             break
 
-        # Route query to decide which handler runs it (code, talk or refine)
-        decision = router.decide(query)
-        response = HANDLERS[decision["route"]](query)
+        # Route the query: the plan is the route document Cluster will take (steps, models, reason)
+        plan = router.plan(query)
+        response = run_route(query, plan)
 
-        # Output routing decision, why it was made, and the response
-        print(f"Route: {decision['route']} ({decision['reason']})")
+        # Output routing decision, why it was made, the steps it needs, and the response
+        steps = " -> ".join(f"{s['name']} ({s['model']} model)" for s in plan["steps"])
+        print(f"Route: {plan['route']} ({plan['decision']['reason']})")
+        print(f"Steps: {steps}")
         print(f"Scrappy: {response}")
 
 
