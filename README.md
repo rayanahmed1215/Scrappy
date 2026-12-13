@@ -134,7 +134,7 @@ Longer term, Scrappy aims to split complex queries into subtasks that run in par
 Scrappy/
 ├── main.py            # CLI entry point
 ├── router/            # Router: embeddings and routing logic
-├── cluster/           # Cluster: message formats so far (messages.py)
+├── cluster/           # Cluster: message formats (messages.py) and a FakeNode for tests (fake_node.py)
 ├── scheduler/         # Scheduler notes and stub
 ├── models/            # Placeholder that runs a route's steps (stands in for Cluster)
 └── documentation/     # Devlogs, design notes, and module docs
