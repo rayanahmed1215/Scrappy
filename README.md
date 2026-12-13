@@ -99,6 +99,7 @@ Cluster accepts model selection as an input, so it can come from simple rules, t
 - Local embeddings with fastembed (bge-small-en-v1.5), so routing runs fully offline after the first model download
 - Margin-based confidence: uncertain queries fall back to a local route, never remote
 - Standard route format handed to Cluster: steps, a model per step, and the reason ([documentation/route_format.md](documentation/route_format.md))
+- Cluster message formats (Task, Register, Heartbeat, JobAssign, JobResult, Cancel, Teardown) with a validator: `cluster/messages.py` ([documentation/cluster_messages.md](documentation/cluster_messages.md))
 - Command-line interface
 
 **In progress**
@@ -133,6 +134,8 @@ Longer term, Scrappy aims to split complex queries into subtasks that run in par
 Scrappy/
 ├── main.py            # CLI entry point
 ├── router/            # Router: embeddings and routing logic
+├── cluster/           # Cluster: message formats so far (messages.py)
+├── scheduler/         # Scheduler notes and stub
 ├── models/            # Placeholder that runs a route's steps (stands in for Cluster)
 └── documentation/     # Devlogs, design notes, and module docs
 ```

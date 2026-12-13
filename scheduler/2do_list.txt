@@ -1,5 +1,3 @@
-opencode -s ses_e244cc3f6ffe5a1u04WWfnsfud
-
 Is scheduler simply following nodewatch reports, or will it actively poll health()?
 
 How does scheduler keep track of which nodes are down? Is it the registry? or is there something in cluster/ that tracks node id, model/workspace & health?

@@ -2,7 +2,7 @@
 
 The route is the one thing the Router hands to Cluster. It says what a query needs (which models, in what order) and why it was chosen. It never names a node: the Scheduler picks nodes from NodeWatch's reports.
 
-Status: **proposal, version 1.** Implemented on the Router side (`router/route.py`). Nothing in Cluster reads it yet, so it can still change. Once the Scheduler depends on it, changes need agreement first.
+Status: **proposal, version 1.** Implemented on the Router side (`router/route.py`). On the Cluster side, `cluster/messages.py` checks it when it arrives inside a Task, but nothing runs it yet, so it can still change. Once the Scheduler depends on it, changes need agreement first.
 
 ## The document
 
@@ -48,7 +48,7 @@ The response to the user is the output of the last step.
 
 ## Rules
 
-- **The query is not in the route.** The route describes what the query needs. The query travels next to it when a task is submitted, and that shape belongs to the Scheduler API.
+- **The query is not in the route.** The route describes what the query needs. The query travels next to it in a Task message (`documentation/cluster_messages.md`).
 - **Model aliases.** `model` is a name like `code` or `talk`. The route -> models map lives in the Router (`router/routes.json`). The node -> loaded models map lives in Cluster, which resolves an alias to a real model file on a node. The current aliases are placeholders until the team picks models.
 - **No nodes, no hardware.** Nothing in a route says where a step runs or how much RAM it needs. The Scheduler works that out from the model and the nodes.
 - **Steps on different nodes.** Two steps may run on different nodes. `uses_previous` is what Milestone 6 (shared context) has to carry between them.
