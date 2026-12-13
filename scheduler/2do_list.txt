@@ -1,7 +1,63 @@
+Immediate
+[] implement scheduler.py
+   - datastructure to keep track of which jobs are in progress, if a busy node g
+   oes down then that job is reassigned to start from beginning
+   - datastructure to keep track of which nodes are alive
+   - recieve and process nodewatch reports
+[] finish README.md
+
+Later
+[] if nodewatch heartbeat comes in late for whatever reason, scheduler will use
+Node api to query the health/activity of that specific node
+[] some python script 2 track which nodes currently alive
+[] some python script 2 store snapshots of in-prog jobs
+
+
+nodewatch reports contain:
+- budget (contais hardware usage)
+- job id (contains model id?)
+- machine id
+- dev id
+
+
 opencode -s ses_e244cc3f6ffe5a1u04WWfnsfud
 
-Is scheduler simply following nodewatch reports, or will it actively poll health()?
+Is scheduler simply following nodewatch reports, or will it actively poll health
+()?
 
-How does scheduler keep track of which nodes are down? Is it the registry? or is there something in cluster/ that tracks node id, model/workspace & health?
+How does scheduler keep track of which nodes are down? Is it the registry? or is
+there something in cluster/ that tracks node id, model/workspace & health?
 
-since the scheduler has to reassign the job to a different node if the one previously assigned 2 goes down, cluster also has to keep track of which tasks are in progress/in a queue somewhere scheduler can see. If were doing that, would we want to have the nodes periodically share a snapshot of it's work to update the in progress task list so that if one goes down it will be able to reassign another node approximately where the first one left off?
+since the scheduler has to reassign the job to a different node if the one previ
+ously assigned 2 goes down, cluster also has to keep track of which tasks are in
+progress/in a queue somewhere scheduler can see. If were doing that, would we wa
+nt to have the nodes periodically share a snapshot of it's work to update the in
+progress task list so that if one goes down it will be able to reassign another
+node approximately where the first one left off?
+
+------------------------------------------------------------------------------
+NOTE: scheduler location mismatch to raise with the project lead
+------------------------------------------------------------------------------
+We are implementing the Scheduler in the top-level scheduler/ package
+(scheduler/registry.py + scheduler/scheduler.py) and importing shared types from
+cluster/messages.py.
+
+But the project lead's Cluster docs plan the Scheduler implementation to live
+inside cluster/. Specific references:
+
+  - documentation/devlogs/dev8.md:78  -> "cluster/scheduler.py": pick(), the job
+       table and on_node_dead()
+  - documentation/devlogs/dev8.md:76  -> "cluster/registry.py": store Register and
+       Heartbeat, track last-seen/seq gaps, classify_health()
+  - documentation/devlogs/dev7.md:82  -> "cluster/node.py (FakeNode),
+       cluster/registry.py, cluster/scheduler.py, and cluster/cluster.py"
+  - documentation/devnotes/note3.md:63-64 -> draft layout has the scheduler under
+       cluster/scheduler/  (note3 is on origin/feature/router-rewrite, arrives with
+       the merge)
+
+Confirmed: origin/main currently does NOT contain cluster/scheduler.py or
+cluster/registry.py (only cluster/messages.py and cluster/fake_node.py exist).
+So the lead's docs describe the Scheduler under cluster/, but we chose the
+top-level scheduler/. Ask the lead which location is intended; if it should move,
+plan to relocate scheduler/scheduler.py + scheduler/registry.py into cluster/.
+(Note: dev8/dev7 line numbers are as of origin/main before this branch merges it.)
