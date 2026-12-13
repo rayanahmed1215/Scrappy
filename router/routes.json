@@ -1,0 +1,18 @@
+{
+  "code": {
+    "steps": [
+      {"name": "answer", "model": "code"}
+    ]
+  },
+  "talk": {
+    "steps": [
+      {"name": "answer", "model": "talk"}
+    ]
+  },
+  "refine": {
+    "steps": [
+      {"name": "draft", "model": "talk"},
+      {"name": "improve", "model": "refine", "uses_previous": true}
+    ]
+  }
+}

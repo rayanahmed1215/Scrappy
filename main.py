@@ -1,31 +1,17 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-from router.router import Router
-from models.local import run_local_model
-from models.remote import run_remote_model
+from router.router import Router, load_examples
+from models.local import run_route
 
 
 # Main entry point for Scrappy CLI
 def main():
 
-    # Temporary: Add basic routing examples to the index
+    # Seed examples come from router/examples.json (the same ones the eval uses).
+    # Unsure queries fall back to talk, which stays local.
     router = Router()
-    # Local routing examples
-    router.add_rule("Run this locally", "local")
-    router.add_rule("Use this without an API", "local")
-    router.add_rule("Quick response", "local")
-    router.add_rule("Simple task", "local")
-    router.add_rule("Basic question", "local")
-    router.add_rule("Greetings", "local")
-    # Remote routing examples
-    router.add_rule("Use a large model", "remote")
-    router.add_rule("detailed explanation", "remote")
-    router.add_rule("complex reasoning", "remote")
-    router.add_rule("long-form content", "remote")
-    router.add_rule("advanced analysis", "remote")
-    router.add_rule("API call", "remote")
-
+    router.add_rules(load_examples())
 
     # Infinite loop for continuous user interaction
     while True:
@@ -37,17 +23,14 @@ def main():
         if query.lower() in {"exit", "quit"}:
             break
 
-        # Route query to decide which model to use (local or remote)
-        route = router.route(query)
+        # Route the query: the plan is the route document Cluster will take (steps, models, reason)
+        plan = router.plan(query)
+        response = run_route(query, plan)
 
-        # Run model based on routing decision
-        if route == "local":
-            response = run_local_model(query)
-        else:
-            response = run_remote_model(query)
-
-        # Output routing decision + model response
-        print(f"Route: {route}")
+        # Output routing decision, why it was made, the steps it needs, and the response
+        steps = " -> ".join(f"{s['name']} ({s['model']} model)" for s in plan["steps"])
+        print(f"Route: {plan['route']} ({plan['decision']['reason']})")
+        print(f"Steps: {steps}")
         print(f"Scrappy: {response}")
 
 
