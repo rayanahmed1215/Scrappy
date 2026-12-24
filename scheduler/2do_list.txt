@@ -1,10 +1,17 @@
 Immediate
+[] finish implementation of registry.py
+   - functions in Registry class
+   - datastructure to keep track of which nodes are alive
 [] implement scheduler.py
    - datastructure to keep track of which jobs are in progress, if a busy node g
    oes down then that job is reassigned to start from beginning
-   - datastructure to keep track of which nodes are alive
-   - recieve and process nodewatch reports
+   - recieve and process nodewatch reports(?)
 [] finish README.md
+
+AFTER MERGE
+[] recieve and read nodewatch reports
+[] recieve and read routes
+[] functions in scheduler.py marked with '*'
 
 Later
 [] if nodewatch heartbeat comes in late for whatever reason, scheduler will use
