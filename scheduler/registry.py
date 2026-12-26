@@ -45,6 +45,17 @@ class Registry:
     def classify_health(self, node: NodeRecord, now: float) -> Health: ...
     def sweep(self, now: float | None = None) -> list[str]: ...   # node_ids newly marked dead
 
+
+def register(self, reg: Register, now: float | None = None) -> NodeRecord:
+    # take register obj
+    # create noderecord obj
+
+def on_heartbeat(self, hb: Heartbeat, now: float | None = None) -> NodeRecord:
+    # take hearbeat obj, it will correspond to a node
+    # create new noderecord
+    # replace old node
+
+
 def classify_health(self, node: NodeRecord, now: float) -> Health:
     age = now - node.last_seen
     if age >= DEAD_AFTER_S:
@@ -52,3 +63,7 @@ def classify_health(self, node: NodeRecord, now: float) -> Health:
     if age >= SUSPECT_AFTER_S:
         return "suspect"
     return "ok"
+
+
+def sweep(self, now:float | None= None) -> list[str]:
+    # ???
